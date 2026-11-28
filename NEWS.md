@@ -2,7 +2,10 @@
 
 * `tooltip_style()` and `popup_style()` gain `hide_after`, a number of seconds after which a tooltip or popup hides on its own (#194). A tooltip's clock restarts whenever the pointer moves, so it also clears a tooltip left behind by a tap on a touch screen. It works for layer tooltips and popups, `set_tooltip()`/`set_popup()`, compare maps and `add_flowmap()`.
 
+* With Mapbox GL, a click popup styled with `popup_style()` keeps its style while it stays open. Before, the style was dropped as soon as the pointer or the map moved, and the popup fell back to Mapbox's default look.
+
 * In interactive categorical legends, the "Reset Filter" button now appears beside the last entry, at any legend position, so the legend never grows taller and no entry moves up or down when it appears. If the last entry has too little room, the legend widens to fit the button. Interactive continuous legends anchored to the bottom of the map keep the button's space from the start, so the gradient doesn't move under the pointer.
+
 * Interactive categorical legends no longer cut off the longest label on pages that set `box-sizing: border-box` on every element, as Quarto and Bootstrap pages do.
 
 * `add_flowmap()` gains `flow_location_labels_min_zoom` to hide location labels until the map is zoomed in far enough; it can also be changed with `set_flowmap_settings()`.
