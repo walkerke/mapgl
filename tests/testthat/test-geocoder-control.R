@@ -50,8 +50,10 @@ test_that("extra arguments pass through to the geocoder options", {
   m <- maplibre() |> add_geocoder_control(limit = 3)
   expect_equal(m$x$geocoder_control$limit, 3)
 
+  # the previous Mapbox geocoder is now opt-in
   m <- mapboxgl() |>
     add_geocoder_control(
+      provider = "mapbox",
       position = "top-left",
       placeholder = "x",
       collapsed = TRUE,
