@@ -1,6 +1,6 @@
 # mapgl (development version)
 
-* `add_geocoder_control()` uses the Mapbox Search Box on Mapbox maps, which finds points of interest as well as addresses and places, and gains `country`, `types`, `proximity`, `marker` and `fly_to`; `provider = "mapbox"` keeps the previous geocoder.
+* `add_geocoder_control(provider = "search_box")` uses the Mapbox Search Box on Mapbox maps, which finds points of interest as well as addresses and places; the function also gains `country`, `types`, `proximity`, `marker` and `fly_to`.
 
 * `tooltip_style()` and `popup_style()` gain `hide_after`, a number of seconds after which a tooltip or popup hides on its own (#194). A tooltip's clock restarts whenever the pointer moves, so it also clears a tooltip left behind by a tap on a touch screen. It works for layer tooltips and popups, `set_tooltip()`/`set_popup()`, compare maps and `add_flowmap()`.
 

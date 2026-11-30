@@ -1,9 +1,9 @@
 // Search control for Mapbox GL maps, shared by the init and proxy paths of
 // mapboxgl.js and mapboxgl_compare.js.
 //
-// provider "search_box" (default) uses the Mapbox Search Box from search-js,
-// which finds points of interest as well as addresses and places; provider
-// "mapbox" uses the previous mapbox-gl-geocoder plugin. Both send the chosen
+// provider "mapbox" (default) uses the mapbox-gl-geocoder plugin; provider
+// "search_box" uses the Mapbox Search Box from search-js, which finds points
+// of interest as well as addresses and places. Both send the chosen
 // result to Shiny as `<inputId>_geocoder` with the same flat fields.
 (function () {
   // Options add_geocoder_control() sets itself; anything else came from `...`
@@ -29,6 +29,23 @@
     return passthrough;
   }
 
+  // true, false, or an object of marker options; both controls take all three
+  function markerOption(marker) {
+    if (marker === false) return false;
+    if (marker && typeof marker === "object") return marker;
+    return true;
+  }
+
+  // The label the previous geocoder gave as place_name: the feature's name
+  // followed by where it is
+  function displayName(props) {
+    const name = props.name || "";
+    const where = props.full_address || props.place_formatted || "";
+    if (!name) return where || null;
+    if (!where || where.indexOf(name) === 0) return where || name;
+    return name + ", " + where;
+  }
+
   function sendToShiny(inputId, value) {
     if (
       !inputId ||
@@ -51,7 +68,7 @@
     const fullAddress = props.full_address || props.place_formatted || null;
     // Keep the fields apps read from the previous geocoder's result
     const result = Object.assign({}, feature, {
-      place_name: fullAddress || props.name || null,
+      place_name: displayName(props),
       text: props.name || null,
       center: [lng, lat],
       place_type: props.feature_type ? [props.feature_type] : [],
@@ -86,7 +103,7 @@
     const sb = new mapboxsearch.MapboxSearchBox();
     sb.accessToken = mapboxgl.accessToken;
     sb.mapboxgl = mapboxgl;
-    sb.marker = opts.marker !== false;
+    sb.marker = markerOption(opts.marker);
     sb.placeholder = opts.placeholder || "Search";
     sb.componentOptions = { flyTo: opts.fly_to !== false };
 
@@ -105,7 +122,9 @@
     const applyProximity = function () {
       const next = Object.assign({}, sb.options);
       if (proximity === "map") {
-        const center = map.getCenter();
+        // a map panned across the antimeridian reports longitudes past 180,
+        // which the API rejects
+        const center = map.getCenter().wrap();
         next.proximity = [center.lng, center.lat];
       } else if (proximity === "none") {
         delete next.proximity;
@@ -117,10 +136,17 @@
     applyProximity();
     map.on("moveend", applyProximity);
 
+    // search-js removes its element on onRemove but leaves the wrapper div
+    // onAdd made, so take that out too
+    const wrapper = sb.parentNode;
     const onRemove = sb.onRemove.bind(sb);
     sb.onRemove = function (m) {
       map.off("moveend", applyProximity);
-      return onRemove(m);
+      const out = onRemove(m);
+      if (wrapper && wrapper.parentNode) {
+        wrapper.parentNode.removeChild(wrapper);
+      }
+      return out;
     };
 
     sb.addEventListener("retrieve", function (e) {
@@ -138,7 +164,7 @@
       mapboxgl: mapboxgl,
       placeholder: opts.placeholder || "Search",
       collapsed: !!opts.collapsed,
-      marker: opts.marker !== false,
+      marker: markerOption(opts.marker),
       flyTo: opts.fly_to !== false,
     };
     if (opts.country) geocoderOptions.countries = opts.country;
@@ -176,9 +202,9 @@
   window.mapglAddMapboxGeocoder = function (map, opts, inputId) {
     opts = Object.assign({}, opts || {});
     const control =
-      opts.provider === "mapbox"
-        ? addLegacyGeocoder(map, opts, inputId)
-        : addSearchBox(map, opts, inputId);
+      opts.provider === "search_box"
+        ? addSearchBox(map, opts, inputId)
+        : addLegacyGeocoder(map, opts, inputId);
     return { type: "geocoder", control: control };
   };
 })();

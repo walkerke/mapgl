@@ -2032,12 +2032,12 @@ clear_drawn_features <- function(map) {
 #' default, the map flies to the selected location and a marker is added
 #' there.
 #'
-#' On Mapbox maps, the control uses the
+#' On Mapbox maps, the control uses the Mapbox geocoder (Geocoding v5 API) by
+#' default. Set `provider = "search_box"` for the
 #' [Mapbox Search Box](https://docs.mapbox.com/mapbox-search-js/), which finds
 #' points of interest (parks, landmarks, businesses) as well as addresses and
 #' places. Search Box requests are billed per search session (typing until a
-#' result is chosen). Set `provider = "mapbox"` for the previous Mapbox
-#' geocoder, which uses the Geocoding v5 API.
+#' result is chosen).
 #'
 #' In a Shiny session, the chosen result is available at
 #' `input$MAPID_geocoder`, where `MAPID` is the name of your map. It holds
@@ -2048,12 +2048,12 @@ clear_drawn_features <- function(map) {
 #' @param position The position of the control. Can be one of "top-left", "top-right", "bottom-left", or "bottom-right". Default is "top-right".
 #' @param placeholder A string to use as placeholder text for the search bar. Default is "Search".
 #' @param collapsed Whether the control should be collapsed until hovered or clicked. Default is FALSE. Not available with the Mapbox Search Box.
-#' @param provider The search provider. For Mapbox maps, either "search_box" (the default) for the Mapbox Search Box or "mapbox" for the previous Mapbox geocoder. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".
+#' @param provider The search provider. For Mapbox maps, either "mapbox" (the default) for the Mapbox geocoder or "search_box" for the Mapbox Search Box. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".
 #' @param maptiler_api_key Your MapTiler API key (required when provider is "maptiler" for MapLibre maps). Can also be set with `MAPTILER_API_KEY` environment variable. Mapbox maps will always use the Mapbox API key set at the map level.
 #' @param country For Mapbox maps, a character vector of ISO 3166 alpha-2 country codes to limit results to, e.g. `"us"`.
 #' @param types For Mapbox maps, a character vector of feature types to return, e.g. `c("poi", "place", "locality", "address")`. If NULL (default), all types are returned.
-#' @param proximity For Mapbox maps, where to bias results toward. `"map"` (default) favors results near the center of the current map view, `"ip"` favors results near the user's IP location, a numeric `c(longitude, latitude)` favors a fixed point, and `NULL` or `FALSE` turns off the bias.
-#' @param marker For Mapbox maps, whether to add a marker at the selected result. Default is TRUE.
+#' @param proximity For Mapbox maps, where to bias results toward. `"map"` (default) favors results near the center of the current map view, `"ip"` favors results near the user's IP location, and a numeric `c(longitude, latitude)` or `list(longitude = , latitude = )` favors a fixed point. `NULL` or `FALSE` turns off the bias toward the map view; the Search Box API then biases toward the user's IP location on its own. With `provider = "mapbox"`, `"map"` follows the map view only when zoomed in past zoom 9.
+#' @param marker For Mapbox maps, whether to add a marker at the selected result: TRUE (default), FALSE, or a list of marker options such as `list(color = "#d00")`.
 #' @param fly_to For Mapbox maps, whether the map flies to the selected result. Default is TRUE.
 #' @param ... Additional parameters to pass to the geocoder. With the Mapbox Search Box these are Search Box API options such as `language`, `limit`, `bbox` and `poi_category`.
 #'
@@ -2074,14 +2074,11 @@ clear_drawn_features <- function(map) {
 #' # Points of interest and towns in the US near the map view, without a marker
 #' mapboxgl(center = c(-79.67, 41.63), zoom = 9) |>
 #'     add_geocoder_control(
+#'         provider = "search_box",
 #'         country = "us",
 #'         types = c("poi", "place", "locality"),
 #'         marker = FALSE
 #'     )
-#'
-#' # The previous Mapbox geocoder
-#' mapboxgl() |>
-#'     add_geocoder_control(provider = "mapbox")
 #'
 #' maplibre() |>
 #'     add_geocoder_control(position = "top-right", placeholder = "Search location")
@@ -2111,7 +2108,7 @@ add_geocoder_control <- function(
 
   if (is_mapbox) {
     if (is.null(provider)) {
-      provider <- "search_box"
+      provider <- "mapbox"
     }
     if (!provider %in% c("search_box", "mapbox")) {
       rlang::abort(
@@ -2120,7 +2117,7 @@ add_geocoder_control <- function(
     }
     if (isTRUE(collapsed) && provider == "search_box") {
       rlang::warn(
-        "The Mapbox Search Box has no collapsed mode, so `collapsed` is ignored. Use `provider = \"mapbox\"` for a collapsible geocoder."
+        "The Mapbox Search Box has no collapsed mode, so `collapsed` is ignored."
       )
     }
 
@@ -2132,7 +2129,7 @@ add_geocoder_control <- function(
       country = .geocoder_comma_list(country, "country", lower = TRUE),
       types = .geocoder_comma_list(types, "types"),
       proximity = .geocoder_proximity(proximity),
-      marker = .geocoder_flag(marker, "marker"),
+      marker = .geocoder_marker(marker),
       fly_to = .geocoder_flag(fly_to, "fly_to"),
       ...
     )
@@ -2258,6 +2255,15 @@ add_geocoder_control <- function(
   if (is.null(proximity) || isFALSE(proximity)) {
     return("none")
   }
+  # the mapbox-gl-geocoder form, which users have passed through `...`
+  if (
+    is.list(proximity) && all(c("longitude", "latitude") %in% names(proximity))
+  ) {
+    proximity <- suppressWarnings(as.numeric(c(
+      proximity$longitude,
+      proximity$latitude
+    )))
+  }
   if (is.character(proximity) && length(proximity) == 1) {
     if (proximity %in% c("map", "ip")) {
       return(proximity)
@@ -2272,8 +2278,21 @@ add_geocoder_control <- function(
     return(as.numeric(proximity))
   }
   rlang::abort(
-    "`proximity` must be \"map\", \"ip\", a numeric c(longitude, latitude), or NULL."
+    "`proximity` must be \"map\", \"ip\", a numeric c(longitude, latitude), list(longitude = , latitude = ), or NULL."
   )
+}
+
+# TRUE, FALSE, or a named list of marker options such as list(color = "#d00")
+.geocoder_marker <- function(marker) {
+  if (is.list(marker) && (length(marker) == 0 || !is.null(names(marker)))) {
+    return(marker)
+  }
+  if (!is.logical(marker) || length(marker) != 1 || is.na(marker)) {
+    rlang::abort(
+      "`marker` must be TRUE, FALSE, or a list of marker options."
+    )
+  }
+  marker
 }
 
 .geocoder_flag <- function(x, arg) {

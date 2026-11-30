@@ -28,7 +28,7 @@ add_geocoder_control(
 
 \item{collapsed}{Whether the control should be collapsed until hovered or clicked. Default is FALSE. Not available with the Mapbox Search Box.}
 
-\item{provider}{The search provider. For Mapbox maps, either "search_box" (the default) for the Mapbox Search Box or "mapbox" for the previous Mapbox geocoder. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".}
+\item{provider}{The search provider. For Mapbox maps, either "mapbox" (the default) for the Mapbox geocoder or "search_box" for the Mapbox Search Box. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".}
 
 \item{maptiler_api_key}{Your MapTiler API key (required when provider is "maptiler" for MapLibre maps). Can also be set with \code{MAPTILER_API_KEY} environment variable. Mapbox maps will always use the Mapbox API key set at the map level.}
 
@@ -36,9 +36,9 @@ add_geocoder_control(
 
 \item{types}{For Mapbox maps, a character vector of feature types to return, e.g. \code{c("poi", "place", "locality", "address")}. If NULL (default), all types are returned.}
 
-\item{proximity}{For Mapbox maps, where to bias results toward. \code{"map"} (default) favors results near the center of the current map view, \code{"ip"} favors results near the user's IP location, a numeric \code{c(longitude, latitude)} favors a fixed point, and \code{NULL} or \code{FALSE} turns off the bias.}
+\item{proximity}{For Mapbox maps, where to bias results toward. \code{"map"} (default) favors results near the center of the current map view, \code{"ip"} favors results near the user's IP location, and a numeric \code{c(longitude, latitude)} or \code{list(longitude = , latitude = )} favors a fixed point. \code{NULL} or \code{FALSE} turns off the bias toward the map view; the Search Box API then biases toward the user's IP location on its own. With \code{provider = "mapbox"}, \code{"map"} follows the map view only when zoomed in past zoom 9.}
 
-\item{marker}{For Mapbox maps, whether to add a marker at the selected result. Default is TRUE.}
+\item{marker}{For Mapbox maps, whether to add a marker at the selected result: TRUE (default), FALSE, or a list of marker options such as \code{list(color = "#d00")}.}
 
 \item{fly_to}{For Mapbox maps, whether the map flies to the selected result. Default is TRUE.}
 
@@ -53,12 +53,12 @@ default, the map flies to the selected location and a marker is added
 there.
 }
 \details{
-On Mapbox maps, the control uses the
+On Mapbox maps, the control uses the Mapbox geocoder (Geocoding v5 API) by
+default. Set \code{provider = "search_box"} for the
 \href{https://docs.mapbox.com/mapbox-search-js/}{Mapbox Search Box}, which finds
 points of interest (parks, landmarks, businesses) as well as addresses and
 places. Search Box requests are billed per search session (typing until a
-result is chosen). Set \code{provider = "mapbox"} for the previous Mapbox
-geocoder, which uses the Geocoding v5 API.
+result is chosen).
 
 In a Shiny session, the chosen result is available at
 \code{input$MAPID_geocoder}, where \code{MAPID} is the name of your map. It holds
@@ -78,14 +78,11 @@ mapboxgl() |>
 # Points of interest and towns in the US near the map view, without a marker
 mapboxgl(center = c(-79.67, 41.63), zoom = 9) |>
     add_geocoder_control(
+        provider = "search_box",
         country = "us",
         types = c("poi", "place", "locality"),
         marker = FALSE
     )
-
-# The previous Mapbox geocoder
-mapboxgl() |>
-    add_geocoder_control(provider = "mapbox")
 
 maplibre() |>
     add_geocoder_control(position = "top-right", placeholder = "Search location")
