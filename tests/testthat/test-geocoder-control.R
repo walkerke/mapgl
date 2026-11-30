@@ -121,3 +121,21 @@ test_that("clear_controls() routes the geocoder type", {
   expect_equal(env$sent[[2]]$type, "mapboxgl-compare-proxy")
   expect_equal(env$sent[[2]]$message$message$map, "after")
 })
+
+test_that("MapLibre geocoder options named like the Mapbox ones still pass through", {
+  m <- maplibre() |>
+    add_geocoder_control(
+      marker = FALSE,
+      types = "poi",
+      proximity = list(longitude = -79.7, latitude = 41.6),
+      country = "us",
+      flyTo = FALSE
+    )
+  gc <- m$x$geocoder_control
+  expect_false(gc$marker)
+  expect_equal(gc$types, "poi")
+  expect_equal(gc$proximity, list(longitude = -79.7, latitude = 41.6))
+  expect_equal(gc$country, "us")
+  expect_false(gc$flyTo)
+  expect_null(gc$fly_to)
+})
