@@ -11,6 +11,11 @@ add_geocoder_control(
   collapsed = FALSE,
   provider = NULL,
   maptiler_api_key = NULL,
+  country = NULL,
+  types = NULL,
+  proximity = "map",
+  marker = TRUE,
+  fly_to = TRUE,
   ...
 )
 }
@@ -21,22 +26,47 @@ add_geocoder_control(
 
 \item{placeholder}{A string to use as placeholder text for the search bar. Default is "Search".}
 
-\item{collapsed}{Whether the control should be collapsed until hovered or clicked. Default is FALSE.}
+\item{collapsed}{Whether the control should be collapsed until hovered or clicked. Default is FALSE. Not available with the Mapbox Search Box.}
 
-\item{provider}{The geocoding provider to use for MapLibre maps. Either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding. If NULL (default), MapLibre maps will use "osm". Mapbox maps will always use the Mapbox geocoder, regardless of this parameter.}
+\item{provider}{The search provider. For Mapbox maps, either "search_box" (the default) for the Mapbox Search Box or "mapbox" for the previous Mapbox geocoder. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".}
 
 \item{maptiler_api_key}{Your MapTiler API key (required when provider is "maptiler" for MapLibre maps). Can also be set with \code{MAPTILER_API_KEY} environment variable. Mapbox maps will always use the Mapbox API key set at the map level.}
 
-\item{...}{Additional parameters to pass to the Geocoder.}
+\item{country}{For Mapbox maps, a character vector of ISO 3166 alpha-2 country codes to limit results to, e.g. \code{"us"}.}
+
+\item{types}{For Mapbox maps, a character vector of feature types to return, e.g. \code{c("poi", "place", "locality", "address")}. If NULL (default), all types are returned.}
+
+\item{proximity}{For Mapbox maps, where to bias results toward. \code{"map"} (default) favors results near the center of the current map view, \code{"ip"} favors results near the user's IP location, a numeric \code{c(longitude, latitude)} favors a fixed point, and \code{NULL} or \code{FALSE} turns off the bias.}
+
+\item{marker}{For Mapbox maps, whether to add a marker at the selected result. Default is TRUE.}
+
+\item{fly_to}{For Mapbox maps, whether the map flies to the selected result. Default is TRUE.}
+
+\item{...}{Additional parameters to pass to the geocoder. With the Mapbox Search Box these are Search Box API options such as \code{language}, \code{limit}, \code{bbox} and \code{poi_category}.}
 }
 \value{
 The modified map object with the geocoder control added.
 }
 \description{
-This function adds a Geocoder search bar to a Mapbox GL or MapLibre GL map.
-By default, a marker will be added at the selected location and the map will
-fly to that location.  The results of the geocode are accessible in a Shiny
-session at \code{input$MAPID_geocoder$result}, where \code{MAPID} is the name of your map.
+This function adds a search bar to a Mapbox GL or MapLibre GL map. By
+default, the map flies to the selected location and a marker is added
+there.
+}
+\details{
+On Mapbox maps, the control uses the
+\href{https://docs.mapbox.com/mapbox-search-js/}{Mapbox Search Box}, which finds
+points of interest (parks, landmarks, businesses) as well as addresses and
+places. Search Box requests are billed per search session (typing until a
+result is chosen). Set \code{provider = "mapbox"} for the previous Mapbox
+geocoder, which uses the Geocoding v5 API.
+
+In a Shiny session, the chosen result is available at
+\code{input$MAPID_geocoder}, where \code{MAPID} is the name of your map. It holds
+\code{name}, \code{full_address}, \code{feature_type}, \code{longitude} and \code{latitude}, along
+with the full GeoJSON feature in \code{result}.
+
+On MapLibre maps, \code{country}, \code{types}, \code{proximity}, \code{marker} and \code{fly_to}
+are passed to the geocoder as given, without the Mapbox handling.
 }
 \examples{
 \dontrun{
@@ -44,6 +74,18 @@ library(mapgl)
 
 mapboxgl() |>
     add_geocoder_control(position = "top-left", placeholder = "Enter an address")
+
+# Points of interest and towns in the US near the map view, without a marker
+mapboxgl(center = c(-79.67, 41.63), zoom = 9) |>
+    add_geocoder_control(
+        country = "us",
+        types = c("poi", "place", "locality"),
+        marker = FALSE
+    )
+
+# The previous Mapbox geocoder
+mapboxgl() |>
+    add_geocoder_control(provider = "mapbox")
 
 maplibre() |>
     add_geocoder_control(position = "top-right", placeholder = "Search location")

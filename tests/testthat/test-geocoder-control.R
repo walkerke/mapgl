@@ -141,3 +141,105 @@ test_that("MapLibre geocoder options named like the Mapbox ones still pass throu
   expect_false(gc$flyTo)
   expect_null(gc$fly_to)
 })
+
+# Mapbox Search Box -----------------------------------------------------------
+
+test_that("Mapbox maps default to the Search Box", {
+  gc <- (mapboxgl() |> add_geocoder_control())$x$geocoder_control
+  expect_equal(gc$provider, "search_box")
+  expect_equal(gc$proximity, "map")
+  expect_true(gc$marker)
+  expect_true(gc$fly_to)
+  expect_null(gc$country)
+  expect_null(gc$types)
+  expect_null(gc$api_key)
+})
+
+test_that("providers from the other library abort", {
+  expect_error(mapboxgl() |> add_geocoder_control(provider = "osm"), "Mapbox maps")
+  expect_error(
+    maplibre() |> add_geocoder_control(provider = "search_box"),
+    "MapLibre maps"
+  )
+  expect_error(
+    maplibre_proxy("map", session = list()) |>
+      add_geocoder_control(provider = "mapbox"),
+    "MapLibre maps"
+  )
+})
+
+test_that("country and types are collapsed to comma lists", {
+  gc <- (mapboxgl() |>
+    add_geocoder_control(
+      country = c("US", "ca"),
+      types = c("poi", "locality, place")
+    ))$x$geocoder_control
+  expect_equal(gc$country, "us,ca")
+  expect_equal(gc$types, "poi,locality,place")
+  expect_error(mapboxgl() |> add_geocoder_control(types = 1), "character")
+})
+
+test_that("proximity accepts map, ip, a point, or nothing", {
+  prox <- function(p) {
+    (mapboxgl() |> add_geocoder_control(proximity = p))$x$geocoder_control$proximity
+  }
+  expect_equal(prox("map"), "map")
+  expect_equal(prox("ip"), "ip")
+  expect_equal(prox(c(-79.67, 41.63)), c(-79.67, 41.63))
+  expect_equal(prox(NULL), "none")
+  expect_equal(prox(FALSE), "none")
+  expect_error(prox("center"), "proximity")
+  expect_error(prox(c(200, 41)), "proximity")
+  expect_error(prox(c(-79, NA)), "proximity")
+})
+
+test_that("marker and fly_to must be single logicals", {
+  gc <- (mapboxgl() |>
+    add_geocoder_control(marker = FALSE, fly_to = FALSE))$x$geocoder_control
+  expect_false(gc$marker)
+  expect_false(gc$fly_to)
+  expect_error(mapboxgl() |> add_geocoder_control(marker = "no"), "marker")
+  expect_error(mapboxgl() |> add_geocoder_control(fly_to = NA), "fly_to")
+})
+
+test_that("collapsed warns only for the Search Box", {
+  expect_warning(
+    mapboxgl() |> add_geocoder_control(collapsed = TRUE),
+    "no collapsed mode"
+  )
+  expect_no_warning(
+    mapboxgl() |> add_geocoder_control(provider = "mapbox", collapsed = TRUE)
+  )
+})
+
+test_that("Search Box options reach proxies with position inside", {
+  env <- new.env()
+  env$sent <- list()
+  add_geocoder_control(
+    make_proxy(env, "mapboxgl_proxy"),
+    position = "top-left",
+    country = "us",
+    marker = FALSE
+  )
+  add_geocoder_control(
+    make_proxy(
+      env,
+      c("mapboxgl_compare_proxy", "mapboxgl_proxy"),
+      map_side = "after"
+    ),
+    position = "bottom-left"
+  )
+  opts <- env$sent[[1]]$message$message$options
+  expect_equal(opts$provider, "search_box")
+  expect_equal(opts$position, "top-left")
+  expect_equal(opts$country, "us")
+  expect_false(opts$marker)
+  expect_equal(env$sent[[2]]$message$message$options$position, "bottom-left")
+  expect_equal(env$sent[[2]]$message$message$map, "after")
+})
+
+test_that("compare views carry each side's geocoder", {
+  m1 <- mapboxgl() |> add_geocoder_control(country = "us")
+  cmp <- compare(m1, mapboxgl())
+  expect_equal(cmp$x$map1$geocoder_control$country, "us")
+})
