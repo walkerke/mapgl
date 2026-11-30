@@ -2285,35 +2285,10 @@ HTMLWidgets.widget({
                 }
                 map.controls.push({ type: "geolocate", control: geolocate });
               } else if (message.type === "add_geocoder_control") {
-                const geocoderOptions = {
-                  accessToken: mapboxgl.accessToken,
-                  mapboxgl: mapboxgl,
-                  ...message.options,
-                };
-
-                // Set default values if not provided
-                if (!geocoderOptions.placeholder)
-                  geocoderOptions.placeholder = "Search";
-                if (typeof geocoderOptions.collapsed === "undefined")
-                  geocoderOptions.collapsed = false;
-
-                const geocoder = new MapboxGeocoder(geocoderOptions);
-
-                map.addControl(geocoder, message.position || "top-right");
-
-                // Initialize controls array if it doesn't exist
-                if (!map.controls) {
-                  map.controls = [];
-                }
-                map.controls.push({ type: "geocoder", control: geocoder });
-
-                // Handle geocoder results in Shiny mode
-                geocoder.on("result", function (e) {
-                  Shiny.setInputValue(data.id + "_geocoder", {
-                    result: e.result,
-                    time: new Date(),
-                  });
-                });
+                if (!map.controls) map.controls = [];
+                map.controls.push(
+                  mapglAddMapboxGeocoder(map, message.options, data.id),
+                );
               } else if (message.type === "add_layers_control") {
                 const layersControl = new MapglLayersControl(message);
                 map.addControl(layersControl, message.position || "top-left");
@@ -3505,33 +3480,9 @@ HTMLWidgets.widget({
 
           // Add geocoder control if enabled
           if (mapData.geocoder_control) {
-            const geocoderOptions = {
-              accessToken: mapboxgl.accessToken,
-              mapboxgl: mapboxgl,
-              ...mapData.geocoder_control,
-            };
-
-            // Set default values if not provided
-            if (!geocoderOptions.placeholder)
-              geocoderOptions.placeholder = "Search";
-            if (typeof geocoderOptions.collapsed === "undefined")
-              geocoderOptions.collapsed = false;
-
-            const geocoder = new MapboxGeocoder(geocoderOptions);
-
-            map.addControl(
-              geocoder,
-              mapData.geocoder_control.position || "top-right",
+            map.controls.push(
+              mapglAddMapboxGeocoder(map, mapData.geocoder_control, el.id),
             );
-            map.controls.push(geocoder);
-
-            // Handle geocoder results in Shiny mode
-            geocoder.on("result", function (e) {
-              Shiny.setInputValue(data.id + "_geocoder", {
-                result: e.result,
-                time: new Date(),
-              });
-            });
           }
 
           // Add draw control if enabled

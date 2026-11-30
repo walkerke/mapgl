@@ -50,6 +50,14 @@ dependencies:
       - "terra-draw-control.js"
     stylesheet:
       - "terra-draw-control.css"
+  # search-js sets a global MapboxGeocoder of its own; it must load before the
+  # mapbox-gl-geocoder plugin so the plugin's global is the one left in place
+  - name: mapbox-search-js
+    version: "1.6.0"
+    src:
+      href: "https://api.mapbox.com/search-js/v1.6.0"
+    script:
+      - "web.js"
   - name: mapbox-gl-geocoder
     version: 5.0.0
     src:
@@ -58,6 +66,11 @@ dependencies:
       - "mapbox-gl-geocoder.min.js"
     stylesheet:
       - "mapbox-gl-geocoder.css"
+  - name: mapgl-geocoder
+    version: "1.0.0"
+    src: "htmlwidgets/lib/mapgl-geocoder"
+    script:
+      - "mapgl-geocoder.js"
   - name: mapbox-gl-globe-minimap
     version: 1.2.1
     src: "htmlwidgets/lib/mapbox-gl-globe-minimap"

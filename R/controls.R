@@ -2028,18 +2028,38 @@ clear_drawn_features <- function(map) {
 
 #' Add a geocoder control to a map
 #'
-#' This function adds a Geocoder search bar to a Mapbox GL or MapLibre GL map.
-#' By default, a marker will be added at the selected location and the map will
-#' fly to that location.  The results of the geocode are accessible in a Shiny
-#' session at `input$MAPID_geocoder$result`, where `MAPID` is the name of your map.
+#' This function adds a search bar to a Mapbox GL or MapLibre GL map. By
+#' default, the map flies to the selected location and a marker is added
+#' there.
+#'
+#' On Mapbox maps, the control uses the Mapbox geocoder (Geocoding v5 API) by
+#' default. Set `provider = "search_box"` for the
+#' [Mapbox Search Box](https://docs.mapbox.com/mapbox-search-js/), which finds
+#' points of interest (parks, landmarks, businesses) as well as addresses and
+#' places. Search Box requests are billed per search session (typing until a
+#' result is chosen).
+#'
+#' In a Shiny session, the chosen result is available at
+#' `input$MAPID_geocoder`, where `MAPID` is the name of your map. It holds
+#' `name`, `full_address`, `feature_type`, `longitude` and `latitude`, along
+#' with the full GeoJSON feature in `result`.
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` function.
 #' @param position The position of the control. Can be one of "top-left", "top-right", "bottom-left", or "bottom-right". Default is "top-right".
 #' @param placeholder A string to use as placeholder text for the search bar. Default is "Search".
-#' @param collapsed Whether the control should be collapsed until hovered or clicked. Default is FALSE.
-#' @param provider The geocoding provider to use for MapLibre maps. Either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding. If NULL (default), MapLibre maps will use "osm". Mapbox maps will always use the Mapbox geocoder, regardless of this parameter.
+#' @param collapsed Whether the control should be collapsed until hovered or clicked. Default is FALSE. Not available with the Mapbox Search Box.
+#' @param provider The search provider. For Mapbox maps, either "mapbox" (the default) for the Mapbox geocoder or "search_box" for the Mapbox Search Box. For MapLibre maps, either "osm" for OpenStreetMap/Nominatim or "maptiler" for MapTiler geocoding; if NULL, MapLibre maps use "osm".
 #' @param maptiler_api_key Your MapTiler API key (required when provider is "maptiler" for MapLibre maps). Can also be set with `MAPTILER_API_KEY` environment variable. Mapbox maps will always use the Mapbox API key set at the map level.
-#' @param ... Additional parameters to pass to the Geocoder.
+#' @param country For Mapbox maps, a character vector of ISO 3166 alpha-2 country codes to limit results to, e.g. `"us"`.
+#' @param types For Mapbox maps, a character vector of feature types to return, e.g. `c("poi", "place", "locality", "address")`. If NULL (default), all types are returned.
+#' @param proximity For Mapbox maps, where to bias results toward. `"map"` (default) favors results near the center of the current map view, `"ip"` favors results near the user's IP location, and a numeric `c(longitude, latitude)` or `list(longitude = , latitude = )` favors a fixed point. `NULL` or `FALSE` turns off the bias toward the map view; the Search Box API then biases toward the user's IP location on its own. With `provider = "mapbox"`, `"map"` follows the map view only when zoomed in past zoom 9.
+#' @param marker For Mapbox maps, whether to add a marker at the selected result: TRUE (default), FALSE, or a list of marker options such as `list(color = "#d00")`.
+#' @param fly_to For Mapbox maps, whether the map flies to the selected result. Default is TRUE.
+#' @param ... Additional parameters to pass to the geocoder. With the Mapbox Search Box these are Search Box API options such as `language`, `limit`, `bbox` and `poi_category`.
+#'
+#' @details
+#' On MapLibre maps, `country`, `types`, `proximity`, `marker` and `fly_to`
+#' are passed to the geocoder as given, without the Mapbox handling.
 #'
 #' @return The modified map object with the geocoder control added.
 #' @export
@@ -2050,6 +2070,15 @@ clear_drawn_features <- function(map) {
 #'
 #' mapboxgl() |>
 #'     add_geocoder_control(position = "top-left", placeholder = "Enter an address")
+#'
+#' # Points of interest and towns in the US near the map view, without a marker
+#' mapboxgl(center = c(-79.67, 41.63), zoom = 9) |>
+#'     add_geocoder_control(
+#'         provider = "search_box",
+#'         country = "us",
+#'         types = c("poi", "place", "locality"),
+#'         marker = FALSE
+#'     )
 #'
 #' maplibre() |>
 #'     add_geocoder_control(position = "top-right", placeholder = "Search location")
@@ -2065,55 +2094,96 @@ add_geocoder_control <- function(
   collapsed = FALSE,
   provider = NULL,
   maptiler_api_key = NULL,
+  country = NULL,
+  types = NULL,
+  proximity = "map",
+  marker = TRUE,
+  fly_to = TRUE,
   ...
 ) {
-  # Set default provider for MapLibre if NULL
-  if (
-    is.null(provider) &&
-      (inherits(map, "maplibre") ||
-        inherits(map, "maplibre_proxy") ||
-        inherits(map, "maplibre_compare_proxy"))
-  ) {
-    provider <- "osm"
-  }
+  is_mapbox <- inherits(
+    map,
+    c("mapboxgl", "mapboxgl_proxy", "mapboxgl_compare_proxy")
+  )
 
-  # Validate provider parameter for MapLibre
-  if (!is.null(provider) && !provider %in% c("osm", "maptiler")) {
-    rlang::abort("Provider must be either 'osm' or 'maptiler'")
-  }
+  if (is_mapbox) {
+    if (is.null(provider)) {
+      provider <- "mapbox"
+    }
+    if (!provider %in% c("search_box", "mapbox")) {
+      rlang::abort(
+        "For Mapbox maps, `provider` must be either 'search_box' or 'mapbox'. 'osm' and 'maptiler' are for MapLibre maps."
+      )
+    }
+    if (isTRUE(collapsed) && provider == "search_box") {
+      rlang::warn(
+        "The Mapbox Search Box has no collapsed mode, so `collapsed` is ignored."
+      )
+    }
 
-  # Check that provider parameter is only used with MapLibre
-  if (
-    !is.null(provider) &&
-      (inherits(map, "mapboxgl") ||
-        inherits(map, "mapboxgl_proxy") ||
-        inherits(map, "mapboxgl_compare_proxy"))
-  ) {
-    rlang::abort(
-      "The provider parameter is only available for MapLibre GL maps. Mapbox maps will always use the Mapbox geocoder."
+    geocoder_options <- list(
+      position = position,
+      placeholder = placeholder,
+      collapsed = collapsed,
+      provider = provider,
+      country = .geocoder_comma_list(country, "country", lower = TRUE),
+      types = .geocoder_comma_list(types, "types"),
+      proximity = .geocoder_proximity(proximity),
+      marker = .geocoder_marker(marker),
+      fly_to = .geocoder_flag(fly_to, "fly_to"),
+      ...
+    )
+  } else {
+    # Set default provider for MapLibre if NULL
+    if (
+      is.null(provider) &&
+        (inherits(map, "maplibre") ||
+          inherits(map, "maplibre_proxy") ||
+          inherits(map, "maplibre_compare_proxy"))
+    ) {
+      provider <- "osm"
+    }
+
+    # Validate provider parameter for MapLibre
+    if (!is.null(provider) && !provider %in% c("osm", "maptiler")) {
+      rlang::abort(
+        "For MapLibre maps, `provider` must be either 'osm' or 'maptiler'. 'search_box' and 'mapbox' are for Mapbox maps."
+      )
+    }
+
+    # Handle MapTiler API key
+    if (!is.null(provider) && provider == "maptiler") {
+      if (is.null(maptiler_api_key)) {
+        if (Sys.getenv("MAPTILER_API_KEY") == "") {
+          rlang::abort(
+            "A MapTiler API key is required for the MapTiler geocoder. Get one at https://www.maptiler.com, then supply it here or set it in your .Renviron file with 'MAPTILER_API_KEY'='YOUR_KEY_HERE'."
+          )
+        }
+        maptiler_api_key <- Sys.getenv("MAPTILER_API_KEY")
+      }
+    }
+
+    # The MapLibre geocoders take some of the same option names, which users
+    # have passed through `...`; keep passing any that are given, unchanged
+    supplied <- list()
+    if (!missing(country)) supplied$country <- country
+    if (!missing(types)) supplied$types <- types
+    if (!missing(proximity)) supplied$proximity <- proximity
+    if (!missing(marker)) supplied$marker <- marker
+    if (!missing(fly_to)) supplied$fly_to <- fly_to
+
+    geocoder_options <- c(
+      list(
+        position = position,
+        placeholder = placeholder,
+        collapsed = collapsed,
+        provider = provider,
+        api_key = maptiler_api_key
+      ),
+      supplied,
+      list(...)
     )
   }
-
-  # Handle MapTiler API key
-  if (!is.null(provider) && provider == "maptiler") {
-    if (is.null(maptiler_api_key)) {
-      if (Sys.getenv("MAPTILER_API_KEY") == "") {
-        rlang::abort(
-          "A MapTiler API key is required for the MapTiler geocoder. Get one at https://www.maptiler.com, then supply it here or set it in your .Renviron file with 'MAPTILER_API_KEY'='YOUR_KEY_HERE'."
-        )
-      }
-      maptiler_api_key <- Sys.getenv("MAPTILER_API_KEY")
-    }
-  }
-
-  geocoder_options <- list(
-    position = position,
-    placeholder = placeholder,
-    collapsed = collapsed,
-    provider = provider,
-    api_key = maptiler_api_key,
-    ...
-  )
 
   if (
     inherits(map, "mapboxgl_proxy") ||
@@ -2156,13 +2226,80 @@ add_geocoder_control <- function(
       )
     }
   } else {
-    if (is.null(map$x$geocoder_control)) {
-      map$x$geocoder_control <- list()
-    }
     map$x$geocoder_control <- geocoder_options
   }
 
   return(map)
+}
+
+# Collapse a character vector to the comma-separated form the Mapbox search
+# APIs take; NULL stays NULL
+.geocoder_comma_list <- function(x, arg, lower = FALSE) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (!is.character(x) || length(x) == 0 || anyNA(x)) {
+    rlang::abort(paste0("`", arg, "` must be a character vector."))
+  }
+  x <- trimws(unlist(strsplit(x, ",", fixed = TRUE)))
+  x <- x[nzchar(x)]
+  if (lower) {
+    x <- tolower(x)
+  }
+  paste(x, collapse = ",")
+}
+
+# "map" and "ip" pass through, a fixed point becomes c(lng, lat), and NULL or
+# FALSE become "none" so the browser can tell it apart from the default
+.geocoder_proximity <- function(proximity) {
+  if (is.null(proximity) || isFALSE(proximity)) {
+    return("none")
+  }
+  # the mapbox-gl-geocoder form, which users have passed through `...`
+  if (
+    is.list(proximity) && all(c("longitude", "latitude") %in% names(proximity))
+  ) {
+    proximity <- suppressWarnings(as.numeric(c(
+      proximity$longitude,
+      proximity$latitude
+    )))
+  }
+  if (is.character(proximity) && length(proximity) == 1) {
+    if (proximity %in% c("map", "ip")) {
+      return(proximity)
+    }
+  } else if (
+    is.numeric(proximity) &&
+      length(proximity) == 2 &&
+      all(is.finite(proximity)) &&
+      abs(proximity[1]) <= 180 &&
+      abs(proximity[2]) <= 90
+  ) {
+    return(as.numeric(proximity))
+  }
+  rlang::abort(
+    "`proximity` must be \"map\", \"ip\", a numeric c(longitude, latitude), list(longitude = , latitude = ), or NULL."
+  )
+}
+
+# TRUE, FALSE, or a named list of marker options such as list(color = "#d00")
+.geocoder_marker <- function(marker) {
+  if (is.list(marker) && (length(marker) == 0 || !is.null(names(marker)))) {
+    return(marker)
+  }
+  if (!is.logical(marker) || length(marker) != 1 || is.na(marker)) {
+    rlang::abort(
+      "`marker` must be TRUE, FALSE, or a list of marker options."
+    )
+  }
+  marker
+}
+
+.geocoder_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1 || is.na(x)) {
+    rlang::abort(paste0("`", arg, "` must be TRUE or FALSE."))
+  }
+  x
 }
 
 #' Add a reset control to a map

@@ -1,5 +1,7 @@
 # mapgl (development version)
 
+* `add_geocoder_control(provider = "search_box")` uses the Mapbox Search Box on Mapbox maps, which finds points of interest as well as addresses and places; the function also gains `country`, `types`, `proximity`, `marker` and `fly_to`.
+
 * `tooltip_style()` and `popup_style()` gain `hide_after`, a number of seconds after which a tooltip or popup hides on its own (#194). A tooltip's clock restarts whenever the pointer moves, so it also clears a tooltip left behind by a tap on a touch screen. It works for layer tooltips and popups, `set_tooltip()`/`set_popup()`, compare maps and `add_flowmap()`.
 
 * Interactive legends anchored to the bottom of the map no longer shift their rows when the "Reset Filter" button appears, which made a second click land on a different row. The button's space is now kept from the start in `"bottom-left"` and `"bottom-right"` legends.
@@ -20,7 +22,7 @@
 
 * Categorical legends accept one `patch_shape` per value, so one legend can mix built-in and custom shapes, e.g. `patch_shape = list(isochrone_sf, "circle")`.
 
-* Various bug fixes and performance improvements (#226), including terrain from `add_raster_dem_source()` without `maxzoom`, saved maps that are about 10 MB smaller, bottom-corner legends that no longer cover the map's logo or attribution, and hollow custom SVG legend patches.
+* Various bug fixes and performance improvements (#226), including terrain from `add_raster_dem_source()` without `maxzoom`, saved maps that are about 10 MB smaller, bottom-corner legends that no longer cover the map's logo or attribution, hollow custom SVG legend patches, a geocoder added through a proxy ignoring `position`, and `clear_controls()` not removing a geocoder added when the map was created.
 
 * Weighted donut clusters (`donut_weight`) are now sized by their weighted total, so `count_stops` should be given in the weight's units.
 
