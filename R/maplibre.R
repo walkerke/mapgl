@@ -8,6 +8,7 @@
 #' @param projection The map projection to use (e.g., "mercator", "globe").
 #' @param bounds The bounding box to fit the map to. Accepts one of the following:
 #' * `sf` object;
+#' * `duckspatial_df` object;
 #' * output of `st_bbox()`;
 #' * unnamed numeric vector of the form `c(xmin, ymin, xmax, ymax)`.
 #' @param width The width of the output htmlwidget.
@@ -57,11 +58,8 @@ maplibre <- function(
   style <- mapgl_drop_style_images(style)
 
   if (!is.null(bounds)) {
-    if (inherits(bounds, "sfc")) {
-      bounds <- sf::st_as_sf(bounds)
-    }
-    if (inherits(bounds, "sf")) {
-      bounds <- as.vector(sf::st_bbox(sf::st_transform(bounds, 4326)))
+    if (inherits(bounds, c("sf", "sfc", "duckspatial_df"))) {
+      bounds <- mapgl_bbox(bounds, "bounds")
     } else if (inherits(bounds, "bbox")) {
       # Curiously, anyNA(bounds) or any(is.na(bounds)) would return FALSE even
       # if one of the four values is NA.

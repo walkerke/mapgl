@@ -1,5 +1,7 @@
 # mapgl (development version)
 
+* `duckspatial_df` objects from the `duckspatial` package are now accepted by `add_source()`, `add_layer()` and all specific layer functions (including live clustering with `cluster_options`), `fit_bounds()`, the `bounds` argument of `maplibre()` and `mapboxgl()`, `set_source()`, and `add_markers()`. CRS is validated and reprojected to EPSG:4326 automatically (#213).
+
 * `add_geocoder_control(provider = "search_box")` uses the Mapbox Search Box on Mapbox maps, which finds points of interest as well as addresses and places; the function also gains `country`, `types`, `proximity`, `marker` and `fly_to`.
 
 * `tooltip_style()` and `popup_style()` gain `hide_after`, a number of seconds after which a tooltip or popup hides on its own (#194). A tooltip's clock restarts whenever the pointer moves, so it also clears a tooltip left behind by a tap on a touch screen. It works for layer tooltips and popups, `set_tooltip()`/`set_popup()`, compare maps and `add_flowmap()`.

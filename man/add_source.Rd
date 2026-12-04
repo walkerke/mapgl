@@ -11,9 +11,10 @@ add_source(map, id, data, ...)
 
 \item{id}{A unique ID for the source.}
 
-\item{data}{An sf object, or a URL or path to a GeoJSON file. A relative path
-(e.g. \code{"lines.geojson"}) is resolved by the browser against the page, so the
-file must be served alongside the saved HTML.}
+\item{data}{An sf object, a \code{duckspatial_df} object, or a URL or path to a
+GeoJSON file. A relative path (e.g. \code{"lines.geojson"}) is resolved by the
+browser against the page, so the file must be served alongside the saved
+HTML.}
 
 \item{...}{Additional arguments to be passed to the JavaScript addSource method.}
 }

@@ -2,27 +2,21 @@
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` function.
 #' @param id A unique ID for the source.
-#' @param data An sf object, or a URL or path to a GeoJSON file. A relative path
-#'   (e.g. `"lines.geojson"`) is resolved by the browser against the page, so the
-#'   file must be served alongside the saved HTML.
+#' @param data An sf object, a `duckspatial_df` object, or a URL or path to a
+#'   GeoJSON file. A relative path (e.g. `"lines.geojson"`) is resolved by the
+#'   browser against the page, so the file must be served alongside the saved
+#'   HTML.
 #' @param ... Additional arguments to be passed to the JavaScript addSource method.
 #'
 #' @return The modified map object with the new source added.
 #' @export
 add_source <- function(map, id, data, ...) {
-  if (inherits(data, "sfc")) {
-    data <- sf::st_as_sf(data)
-    data$id <- seq_len(nrow(data))
-  }
-  if (inherits(data, "sf")) {
-    if (sf::st_crs(data) != 4326) {
-      data <- sf::st_transform(data, crs = 4326)
-    }
-    geojson <- geojsonsf::sf_geojson(data, simplify = FALSE)
+  if (inherits(data, c("sf", "sfc", "duckspatial_df"))) {
+    geojson <- mapgl_as_geojson(data, "data")
   } else if (is.character(data) && length(data) == 1) {
     geojson <- data
   } else {
-    stop("Data must be an sf object, or a URL or path to a GeoJSON file.")
+    stop("Data must be an sf or duckspatial_df object, or a URL or path to a GeoJSON file.")
   }
 
   source <- list(
