@@ -1,6 +1,6 @@
 # mapgl (development version)
 
-* `duckspatial_df` objects from the `duckspatial` package are now accepted by `add_source()`, `add_layer()` and all specific layer functions (including live clustering with `cluster_options`), `fit_bounds()`, the `bounds` argument of `maplibre()` and `mapboxgl()`, `set_source()`, and `add_markers()`. CRS is validated and reprojected to EPSG:4326 automatically (#213).
+* `duckspatial_df` objects from the `duckspatial` package are now accepted by `add_source()`, `add_layer()` and all specific layer functions (including live clustering with `cluster_options`), `fit_bounds()`, the `bounds` argument of `maplibre()` and `mapboxgl()`, `set_source()`, `add_markers()`, the quick views `maplibre_view()`, `mapboxgl_view()` and `add_view()` (which load the data into memory), and the `turf_*()` functions. CRS is validated and reprojected to EPSG:4326 automatically (#213).
 
 * `add_geocoder_control(provider = "search_box")` uses the Mapbox Search Box on Mapbox maps, which finds points of interest as well as addresses and places; the function also gains `country`, `types`, `proximity`, `marker` and `fly_to`.
 

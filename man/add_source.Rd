@@ -24,3 +24,21 @@ The modified map object with the new source added.
 \description{
 Add a GeoJSON or sf source to a Mapbox GL or Maplibre GL map
 }
+\examples{
+\dontrun{
+nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"))
+
+# From an sf object
+maplibre(bounds = nc) |>
+  add_source(id = "nc", data = nc) |>
+  add_fill_layer(id = "nc-fill", source = "nc", fill_color = "steelblue")
+
+# From a lazy duckspatial_df: the GeoJSON is built inside DuckDB
+if (requireNamespace("duckspatial", quietly = TRUE)) {
+  nc_dd <- duckspatial::as_duckspatial_df(nc)
+  maplibre(bounds = nc_dd) |>
+    add_source(id = "nc", data = nc_dd) |>
+    add_fill_layer(id = "nc-fill", source = "nc", fill_color = "steelblue")
+}
+}
+}
