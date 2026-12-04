@@ -11,7 +11,7 @@ turf_area(proxy, layer_id = NULL, data = NULL, input_id = "turf_area_result")
 
 \item{layer_id}{The ID of the layer or source containing the polygons (mutually exclusive with data).}
 
-\item{data}{An sf object containing polygons (mutually exclusive with layer_id).}
+\item{data}{An sf or \code{duckspatial_df} object containing polygons (mutually exclusive with layer_id).}
 
 \item{input_id}{Character string specifying the Shiny input ID suffix for storing the area result. Default is "turf_area_result". Result will be available as \code{input[[paste0(map_id, "_turf_", input_id)]]}.}
 }

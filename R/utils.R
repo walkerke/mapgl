@@ -640,6 +640,18 @@ mapgl_as_geojson <- function(x, arg = deparse(substitute(x))) {
   x
 }
 
+# Validates and converts the `data` / `data_2` / `filter_data` inputs of the
+# turf_*() functions. NULL passes through (the argument wasn't used).
+mapgl_turf_geojson <- function(x, arg = deparse(substitute(x))) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (!inherits(x, c("sf", "sfc", "duckspatial_df"))) {
+    stop(sprintf("`%s` must be an sf or duckspatial_df object.", arg))
+  }
+  mapgl_as_geojson(x, arg)
+}
+
 # Returns c(xmin, ymin, xmax, ymax) in EPSG:4326 for sfc / sf / duckspatial_df
 # input. Any other input is returned unchanged.
 mapgl_bbox <- function(x, arg = deparse(substitute(x))) {
