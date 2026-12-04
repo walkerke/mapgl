@@ -138,3 +138,83 @@ test_that("donut clusters accept duckspatial_df and validate columns", {
     "isn't a column"
   )
 })
+
+# ---- turf ---------------------------------------------------------------------
+
+test_that("turf functions accept duckspatial_df like sf", {
+  nc <- nc_sf()
+  dd <- nc_ddbs(nc)
+
+  op_sf <- turf_buffer(maplibre(), data = nc, radius = 1, source_id = "b")$x$turf_operations[[1]]
+  op_dd <- turf_buffer(maplibre(), data = dd, radius = 1, source_id = "b")$x$turf_operations[[1]]
+  expect_equal(parse_fc(op_dd$data)$type, "FeatureCollection")
+  expect_length(parse_fc(op_dd$data)$features, nrow(nc))
+  expect_setequal(
+    vapply(parse_fc(op_dd$data)$features, function(f) f$properties$NAME, character(1)),
+    vapply(parse_fc(op_sf$data)$features, function(f) f$properties$NAME, character(1))
+  )
+
+})
+
+test_that("turf_intersect and turf_filter convert their second input", {
+  dd <- nc_ddbs()
+  op <- turf_intersect(maplibre(), data = dd, data_2 = dd, source_id = "i")$x$turf_operations[[1]]
+  expect_length(parse_fc(op$data_2)$features, 100)
+
+  op <- turf_filter(maplibre(), data = dd, filter_data = dd, source_id = "f")$x$turf_operations[[1]]
+  expect_length(parse_fc(op$filter_data)$features, 100)
+})
+
+test_that("turf_voronoi() takes its bbox from a duckspatial_df", {
+  nc <- nc_sf()
+  pts <- suppressWarnings(sf::st_centroid(sf::st_transform(nc, 4326)))
+  op <- turf_voronoi(
+    maplibre(),
+    data = nc_ddbs(pts),
+    bbox = nc_ddbs(nc),
+    source_id = "v"
+  )$x$turf_operations[[1]]
+  expect_equal(
+    op$bbox,
+    as.vector(sf::st_bbox(sf::st_transform(nc, 4326))),
+    tolerance = 1e-6
+  )
+})
+
+test_that("turf functions reject other inputs with a clear error", {
+  expect_error(
+    turf_buffer(maplibre(), data = data.frame(x = 1), radius = 1, source_id = "b"),
+    "`data` must be an sf or duckspatial_df object"
+  )
+})
+
+# ---- quick views ----------------------------------------------------------------
+
+test_that("maplibre_view() and add_view() accept duckspatial_df", {
+  nc <- nc_sf()
+  dd <- nc_ddbs(nc)
+
+  # Layer and legend ids are random per call, so compare everything else
+  strip <- function(m) lapply(m$x$layers, function(l) l[c("type", "paint")])
+  no_id <- function(html) gsub('id="legend-[^"]*"', "", html)
+
+  expect_equal(strip(maplibre_view(dd)), strip(maplibre_view(nc)))
+  m_dd <- maplibre_view(dd, column = "BIR74")
+  m_sf <- maplibre_view(nc, column = "BIR74")
+  expect_equal(strip(m_dd), strip(m_sf))
+  expect_equal(no_id(m_dd$x$legend_html), no_id(m_sf$x$legend_html))
+
+  expect_equal(
+    strip(add_view(maplibre(), dd, column = "NAME")),
+    strip(add_view(maplibre(), nc, column = "NAME"))
+  )
+})
+
+test_that("mapboxgl_view() accepts duckspatial_df", {
+  nc <- nc_sf()
+  withr::local_envvar(MAPBOX_PUBLIC_TOKEN = "pk.test")
+  expect_equal(
+    lapply(mapboxgl_view(nc_ddbs(nc))$x$layers, `[[`, "type"),
+    lapply(mapboxgl_view(nc)$x$layers, `[[`, "type")
+  )
+})
