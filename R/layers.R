@@ -5,7 +5,7 @@
 #' @param map A map object created by the `mapboxgl()` or `maplibre()` functions.
 #' @param id A unique ID for the layer.
 #' @param type The type of the layer (e.g., "fill", "line", "circle").
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param paint A list of paint properties for the layer.
 #' @param layout A list of layout properties for the layer.
@@ -90,18 +90,10 @@ add_layer <- function(
   popup_style <- mapgl_normalize_tooltip_style(popup_style, arg = "popup_style")
 
   # Convert sfc/sf objects to GeoJSON source
-  if (inherits(source, "sfc")) {
-    source <- sf::st_as_sf(source)
-    source$id <- seq_len(nrow(source))
-  }
-  if (inherits(source, "sf")) {
-    if (sf::st_crs(source) != 4326) {
-      source <- sf::st_transform(source, crs = 4326)
-    }
-    geojson <- geojsonsf::sf_geojson(source, simplify = FALSE)
+  if (inherits(source, c("sf", "sfc", "duckspatial_df"))) {
     source <- list(
       type = "geojson",
-      data = geojson,
+      data = mapgl_as_geojson(source, "source"),
       generateId = TRUE
     )
   }
@@ -216,7 +208,7 @@ add_layer <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param fill_antialias Whether or not the fill should be antialiased.
 #' @param fill_color The color of the filled part of this layer.
@@ -345,9 +337,9 @@ add_fill_layer <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be
-#'   converted to a GeoJSON source) or a named list that specifies `type` and
-#'   `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a
+#'   `duckspatial_df` object (both converted to a GeoJSON source), or a named
+#'   list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param line_blur Amount to blur the line, in pixels.
 #' @param line_cap The display of line endings. One of "butt", "round", "square".
@@ -528,7 +520,7 @@ add_line_layer <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param heatmap_color The color of the heatmap points.
 #' @param heatmap_intensity The intensity of the heatmap points.
@@ -633,7 +625,7 @@ add_heatmap_layer <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param fill_extrusion_ambient_occlusion_intensity Controls the intensity of ambient occlusion shading. Value between 0 and 1; around 0.3 provides the most plausible results for buildings.
 #' @param fill_extrusion_ambient_occlusion_radius Shades area near ground and concave angles between walls. Default 3.0 corresponds to one floor height.
@@ -1427,7 +1419,7 @@ cluster_options <- function(
   column <- donut$column
 
   if (
-    inherits(source, c("sf", "sfc")) &&
+    inherits(source, c("sfc", "data.frame")) &&
       (inherits(source, "sfc") || !column %in% names(source))
   ) {
     rlang::abort(paste0(
@@ -1460,7 +1452,7 @@ cluster_options <- function(
     other_color <- parsed$default
   }
 
-  if (inherits(source, c("sf", "sfc"))) {
+  if (inherits(source, c("sfc", "data.frame"))) {
     .check_donut_columns(source, column, donut$weight, categories)
   }
 
@@ -1625,13 +1617,21 @@ cluster_options <- function(
   # Dispatch on source shape. sf/sfc takes precedence so existing
   # calls that incidentally pass `source_layer` alongside sf data
   # (silently ignored today) don't regress.
-  if (inherits(source, c("sf", "sfc"))) {
+  if (inherits(source, c("sf", "sfc", "duckspatial_df"))) {
     # Native live clustering: inject a clustered GeoJSON source.
     if (is_donut) {
+      # Donut column checks need the attribute values in R; for a lazy
+      # duckspatial_df, collect the attributes only (geometry is dropped).
+      donut_data <- if (inherits(source, "duckspatial_df")) {
+        check_duckspatial()
+        duckspatial::ddbs_collect(source, as = "tibble")
+      } else {
+        source
+      }
       donut <- .cluster_donut_spec(
         cluster_options,
         circle_color,
-        source,
+        donut_data,
         clusters_id
       )
       map <- add_source(
@@ -1676,7 +1676,7 @@ cluster_options <- function(
   } else {
     rlang::abort(c(
       "`cluster_options` requires one of the following shapes:",
-      i = "`source` = an sf/sfc object (live clustering is applied automatically), or",
+      i = "`source` = an sf/sfc or duckspatial_df object (live clustering is applied automatically), or",
       i = "`source` = an existing source id (string) + `source_layer` = the source-layer name, for pre-clustered vector tiles.",
       i = "To cluster against a pre-registered clustered GeoJSON source referenced by id, build the three cluster layers manually with `add_layer()`."
     ))
@@ -1806,7 +1806,7 @@ cluster_options <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param circle_blur Amount to blur the circle.
 #' @param circle_color The color of the circle.
@@ -2140,7 +2140,7 @@ add_raster_layer <- function(
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
 #' @param id A unique ID for the layer.
-#' @param source The ID of the source, alternatively an sf object (which will be converted to a GeoJSON source) or a named list that specifies `type` and `url` for a remote source.
+#' @param source The ID of the source, alternatively an sf object or a `duckspatial_df` object (both converted to a GeoJSON source), or a named list that specifies `type` and `url` for a remote source.
 #' @param source_layer The source layer (for vector sources).
 #' @param icon_allow_overlap If TRUE, the icon will be visible even if it collides with other previously drawn symbols.
 #' @param icon_anchor Part of the icon placed closest to the anchor.

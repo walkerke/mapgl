@@ -20,7 +20,7 @@ turf_buffer(
 
 \item{layer_id}{The ID of a layer or source to buffer (mutually exclusive with data and coordinates).}
 
-\item{data}{An sf object to buffer (mutually exclusive with layer_id and coordinates).}
+\item{data}{An sf or \code{duckspatial_df} object to buffer (mutually exclusive with layer_id and coordinates).}
 
 \item{coordinates}{A numeric vector of length 2 with lng/lat coordinates to create a point and buffer (mutually exclusive with layer_id and data).}
 

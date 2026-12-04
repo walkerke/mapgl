@@ -35,6 +35,7 @@ Imports:
   httpuv
 Suggests:
   chromote,
+  duckspatial (>= 1.2.0),
   knitr,
   mapboxapi,
   testthat (>= 3.0.0),

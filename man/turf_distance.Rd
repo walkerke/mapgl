@@ -22,7 +22,7 @@ turf_distance(
 
 \item{layer_id_2}{The ID of the second layer or source (required if layer_id is used).}
 
-\item{data}{An sf object for the first geometry (mutually exclusive with layer_id and coordinates).}
+\item{data}{An sf or \code{duckspatial_df} object for the first geometry (mutually exclusive with layer_id and coordinates).}
 
 \item{coordinates}{A numeric vector of length 2 with lng/lat coordinates for the first point (mutually exclusive with layer_id and data).}
 

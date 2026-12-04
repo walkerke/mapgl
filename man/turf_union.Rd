@@ -11,7 +11,7 @@ turf_union(map, layer_id = NULL, data = NULL, source_id, input_id = NULL)
 
 \item{layer_id}{The ID of a layer or source to union (mutually exclusive with data).}
 
-\item{data}{An sf object to union (mutually exclusive with layer_id).}
+\item{data}{An sf or \code{duckspatial_df} object to union (mutually exclusive with layer_id).}
 
 \item{source_id}{The ID for the new source containing the union result. Required.}
 

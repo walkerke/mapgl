@@ -22,9 +22,9 @@ turf_filter(
 
 \item{filter_layer_id}{The ID of the layer or source to filter against (mutually exclusive with filter_data).}
 
-\item{data}{An sf object containing features to filter (mutually exclusive with layer_id).}
+\item{data}{An sf or \code{duckspatial_df} object containing features to filter (mutually exclusive with layer_id).}
 
-\item{filter_data}{An sf object containing the filter geometry (mutually exclusive with filter_layer_id).}
+\item{filter_data}{An sf or \code{duckspatial_df} object containing the filter geometry (mutually exclusive with filter_layer_id).}
 
 \item{predicate}{The spatial relationship to test. One of: "intersects", "within", "contains", "crosses", "disjoint".}
 

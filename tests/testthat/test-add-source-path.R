@@ -10,7 +10,7 @@ test_that("add_source passes a URL or path through for the browser to resolve", 
 test_that("add_source rejects data that is not an sf object or a single string", {
   expect_error(
     maplibre() |> add_source("x", c("a.geojson", "b.geojson")),
-    "sf object, or a URL or path"
+    "object, or a URL or path"
   )
-  expect_error(maplibre() |> add_source("x", 1), "sf object, or a URL or path")
+  expect_error(maplibre() |> add_source("x", 1), "object, or a URL or path")
 })

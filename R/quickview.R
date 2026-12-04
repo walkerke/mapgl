@@ -55,7 +55,9 @@ create_quickview_classification <- function(breaks, colors) {
 #' This function provides a quick way to visualize sf geometries and raster data using Mapbox GL JS.
 #' It automatically detects the geometry type and applies appropriate styling.
 #'
-#' @param data An sf object, SpatRaster, or RasterLayer to visualize
+#' @param data An sf object, `duckspatial_df`, SpatRaster, or RasterLayer to
+#'   visualize. A `duckspatial_df` is loaded into memory first; for large lazy
+#'   tables, use [add_layer()] or a specific layer function directly.
 #' @param color The color used to visualize points, lines, or polygons if `column` is NULL.  Defaults to `"navy"`.
 #' @param column The name of the column to visualize. If NULL (default), geometries are shown with default styling.
 #' @param n Number of quantile breaks for numeric columns. If specified, uses step_expr() instead of interpolate().
@@ -108,8 +110,12 @@ mapboxgl_view <- function(
     data <- sf::st_as_sf(data)
     data$id <- seq_len(nrow(data))
   }
+  if (inherits(data, "duckspatial_df")) {
+    check_duckspatial()
+    data <- duckspatial::ddbs_collect(ddbs_ensure_wgs84(data, "data"), as = "sf")
+  }
   if (!inherits(data, c("sf", "SpatRaster", "RasterLayer"))) {
-    stop("data must be an sf object, SpatRaster, or RasterLayer")
+    stop("data must be an sf object, duckspatial_df, SpatRaster, or RasterLayer")
   }
 
   # Check if data is a raster
@@ -667,7 +673,9 @@ mapboxgl_view <- function(
 #' This function provides a quick way to visualize sf geometries and raster data using MapLibre GL JS.
 #' It automatically detects the geometry type and applies appropriate styling.
 #'
-#' @param data An sf object, SpatRaster, or RasterLayer to visualize
+#' @param data An sf object, `duckspatial_df`, SpatRaster, or RasterLayer to
+#'   visualize. A `duckspatial_df` is loaded into memory first; for large lazy
+#'   tables, use [add_layer()] or a specific layer function directly.
 #' @param color The color used to visualize points, lines, or polygons if `column` is NULL.  Defaults to `"navy"`.
 #' @param column The name of the column to visualize. If NULL (default), geometries are shown with default styling.
 #' @param n Number of quantile breaks for numeric columns. If specified, uses step_expr() instead of interpolate().
@@ -720,8 +728,12 @@ maplibre_view <- function(
     data <- sf::st_as_sf(data)
     data$id <- seq_len(nrow(data))
   }
+  if (inherits(data, "duckspatial_df")) {
+    check_duckspatial()
+    data <- duckspatial::ddbs_collect(ddbs_ensure_wgs84(data, "data"), as = "sf")
+  }
   if (!inherits(data, c("sf", "SpatRaster", "RasterLayer"))) {
-    stop("data must be an sf object, SpatRaster, or RasterLayer")
+    stop("data must be an sf object, duckspatial_df, SpatRaster, or RasterLayer")
   }
 
   # Check if data is a raster
@@ -1283,7 +1295,9 @@ maplibre_view <- function(
 #' of multiple datasets on a single map.
 #'
 #' @param map A map object created by mapboxgl_view(), maplibre_view(), mapboxgl(), or maplibre()
-#' @param data An sf object, SpatRaster, or RasterLayer to visualize
+#' @param data An sf object, `duckspatial_df`, SpatRaster, or RasterLayer to
+#'   visualize. A `duckspatial_df` is loaded into memory first; for large lazy
+#'   tables, use [add_layer()] or a specific layer function directly.
 #' @param color The color used to visualize points, lines, or polygons if `column` is NULL. Defaults to "navy".
 #' @param column The name of the column to visualize. If NULL (default), geometries are shown with default styling.
 #' @param n Number of quantile breaks for numeric columns. If specified, uses step_expr() instead of interpolate().
@@ -1338,8 +1352,12 @@ add_view <- function(
     data <- sf::st_as_sf(data)
     data$id <- seq_len(nrow(data))
   }
+  if (inherits(data, "duckspatial_df")) {
+    check_duckspatial()
+    data <- duckspatial::ddbs_collect(ddbs_ensure_wgs84(data, "data"), as = "sf")
+  }
   if (!inherits(data, c("sf", "SpatRaster", "RasterLayer"))) {
-    stop("data must be an sf object, SpatRaster, or RasterLayer")
+    stop("data must be an sf object, duckspatial_df, SpatRaster, or RasterLayer")
   }
 
   # Auto-generate layer ID if not provided

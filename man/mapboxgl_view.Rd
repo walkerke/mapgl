@@ -19,7 +19,9 @@ mapboxgl_view(
 )
 }
 \arguments{
-\item{data}{An sf object, SpatRaster, or RasterLayer to visualize}
+\item{data}{An sf object, \code{duckspatial_df}, SpatRaster, or RasterLayer to
+visualize. A \code{duckspatial_df} is loaded into memory first; for large lazy
+tables, use \code{\link[=add_layer]{add_layer()}} or a specific layer function directly.}
 
 \item{color}{The color used to visualize points, lines, or polygons if \code{column} is NULL.  Defaults to \code{"navy"}.}
 
