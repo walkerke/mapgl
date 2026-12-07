@@ -1,4 +1,4 @@
-test_that("a bottom-anchored interactive legend keeps its rows in place when Reset appears", {
+test_that("Reset sits beside the last entry of a categorical legend, at any position", {
   skip_on_cran()
   skip_if_not_installed("chromote")
   skip_if_not_installed("sf")
@@ -17,33 +17,53 @@ test_that("a bottom-anchored interactive legend keeps its rows in place when Res
   vals <- c("a", "b", "c", "d")
   cols <- c("red", "blue", "green", "orange")
   pts <- sf::st_as_sf(
-    data.frame(x = c(-97, -96, -95, -94), y = 32, cat = vals),
+    data.frame(x = c(-97, -96, -95, -94), y = 32, cat = vals, num = 1:4),
     coords = c("x", "y"),
     crs = 4326
   )
-  legend_at <- function(map, layer, id, position, add = FALSE) {
+  wide <- "Share of household income spent on energy"
+  # One layer per legend, so that clicking one legend filters only its own
+  # layer.
+  legend_at <- function(map, id, position, title, only = FALSE) {
     map |>
       add_circle_layer(
-        layer,
+        paste0("pts-", id),
         source = pts,
         circle_color = match_expr("cat", values = vals, stops = cols)
       ) |>
       add_categorical_legend(
-        legend_title = "Cat",
-        values = c("A", "B", "C", "D"),
+        legend_title = title,
+        values = c("A", "B", "C", "No estimate shown"),
         colors = cols,
         interactive = TRUE,
-        layer_id = layer,
+        layer_id = paste0("pts-", id),
         filter_column = "cat",
         filter_values = vals,
         unique_id = id,
         position = position,
-        add = add
+        width = "auto",
+        only_button = only,
+        collapsible = TRUE,
+        add = TRUE
       )
   }
   m <- maplibre(style = blank_style, center = c(-95.5, 32), zoom = 5) |>
-    legend_at("pts", "legend-bottom", "bottom-left") |>
-    legend_at("pts2", "legend-top", "top-right", add = TRUE)
+    legend_at("leg-bl", "bottom-left", wide) |>
+    legend_at("leg-tl", "top-left", "Cat") |>
+    legend_at("leg-tr", "top-right", "Cat", only = TRUE) |>
+    legend_at("leg-br", "bottom-right", wide) |>
+    add_continuous_legend(
+      legend_title = "Num",
+      values = c(1, 4),
+      colors = c("white", "black"),
+      position = "bottom-left",
+      unique_id = "leg-cont",
+      layer_id = "pts-leg-bl",
+      interactive = TRUE,
+      filter_column = "num",
+      margin_bottom = 300,
+      add = TRUE
+    )
 
   dir <- tempfile("mapgl-legend-reset-")
   dir.create(dir)
@@ -84,58 +104,131 @@ test_that("a bottom-anchored interactive legend keeps its rows in place when Res
   b$Page$navigate(paste0("file://", html_file))
   ready <- wait_for(
     "var el = document.querySelector('.maplibregl');
-     return !!(el && el.map && el.map.loaded() && el.map.getLayer('pts') &&
-       document.querySelectorAll('#legend-bottom .legend-item').length === 4 &&
-       document.querySelector('#legend-bottom .legend-reset-btn'));"
+     var ids = ['leg-bl', 'leg-tl', 'leg-tr', 'leg-br', 'leg-cont'];
+     return !!(el && el.map && el.map.loaded() &&
+       ids.every(function(id) {
+         return document.querySelector('#' + id + ' .legend-reset-btn');
+       }));"
   )
   if (!ready) {
     skip("the map did not finish loading in the browser")
   }
 
-  # Top of the first row, and whether the Reset button takes up space and
-  # whether it can be seen.
+  # The legend box, the top of each entry, the last label's full width and
+  # whether it is cut off, the Reset button, and the last entry's own box.
   state <- function(id) {
     js_value(sprintf(
       "var leg = document.getElementById('%s');
-       var row = leg.querySelector('.legend-item').getBoundingClientRect();
+       var box = leg.getBoundingClientRect();
+       var items = leg.querySelectorAll('.legend-item');
+       var last = items[items.length - 1];
+       var text = last.querySelector('.legend-text');
+       var range = document.createRange();
+       range.selectNodeContents(text);
        var btn = leg.querySelector('.legend-reset-btn');
-       var cs = getComputedStyle(btn);
-       return {top: Math.round(row.top), display: cs.display,
-               visibility: cs.visibility};",
+       var b = btn.getBoundingClientRect();
+       var row = last.getBoundingClientRect();
+       return {
+         left: box.left, right: box.right, width: box.width,
+         height: box.height,
+         tops: Array.prototype.map.call(items, function(i) {
+           return Math.round(i.getBoundingClientRect().top);
+         }),
+         label_right: range.getBoundingClientRect().right,
+         label_clipped: text.scrollWidth > text.clientWidth,
+         row_right: row.right, row_top: row.top, row_bottom: row.bottom,
+         display: getComputedStyle(btn).display,
+         btn_left: b.left, btn_right: b.right, btn_top: b.top,
+         btn_bottom: b.bottom
+       };",
       id
     ))
   }
-  click_first <- function(id) {
+  click <- function(selector) {
     js_value(sprintf(
-      "document.getElementById('%s').querySelector('.legend-item').click();
-       return true;",
-      id
+      "document.querySelector('%s').click(); return true;",
+      selector
     ))
   }
+  cat_ids <- c("leg-bl", "leg-tl", "leg-tr", "leg-br")
+  before <- lapply(setNames(cat_ids, cat_ids), state)
 
-  bottom_before <- state("legend-bottom")
-  top_before <- state("legend-top")
-
-  # Bottom-anchored: the button's space is kept, but it cannot be seen yet.
-  expect_equal(bottom_before$display, "block")
-  expect_equal(bottom_before$visibility, "hidden")
-  # Top-anchored: unchanged, the button takes no space until it is needed.
-  expect_equal(top_before$display, "none")
-
-  click_first("legend-bottom")
-  click_first("legend-top")
+  for (id in cat_ids) {
+    expect_equal(before[[id]]$display, "none")
+    expect_false(before[[id]]$label_clipped)
+    click(sprintf("#%s .legend-item", id))
+  }
   expect_true(wait_for(
-    "var b = document.querySelector('#legend-bottom .legend-reset-btn');
-     var t = document.querySelector('#legend-top .legend-reset-btn');
-     return b.classList.contains('visible') && t.classList.contains('visible');",
+    "return ['leg-bl', 'leg-tl', 'leg-tr', 'leg-br'].every(function(id) {
+       var btn = document.querySelector('#' + id + ' .legend-reset-btn');
+       return btn.classList.contains('visible');
+     });",
     timeout = 5
   ))
+  after <- lapply(setNames(cat_ids, cat_ids), state)
 
-  bottom_after <- state("legend-bottom")
-  top_after <- state("legend-top")
-  expect_equal(bottom_after$visibility, "visible")
-  expect_equal(top_after$display, "block")
-  # The rows have not moved in either legend.
-  expect_equal(bottom_after$top, bottom_before$top)
-  expect_equal(top_after$top, top_before$top)
+  for (id in cat_ids) {
+    a <- after[[id]]
+    o <- before[[id]]
+    # The legend is no taller and no entry has moved up or down.
+    expect_equal(a$height, o$height, tolerance = 0.5)
+    expect_equal(a$tops, o$tops)
+    # The button is beside the last entry, inside the legend, clear of the
+    # label and of the entry's own box (where an "only" button would sit).
+    expect_true(a$btn_top >= a$row_top - 6)
+    expect_true(a$btn_bottom <= a$row_bottom + 6)
+    expect_true(a$btn_left >= a$label_right)
+    expect_true(a$btn_left >= a$row_right)
+    expect_true(a$btn_right <= a$right)
+    expect_false(a$label_clipped)
+  }
+  # The wide legends had room; the narrow ones widened for the button.
+  expect_equal(after[["leg-bl"]]$width, before[["leg-bl"]]$width)
+  expect_equal(after[["leg-br"]]$width, before[["leg-br"]]$width)
+  expect_true(after[["leg-tl"]]$width > before[["leg-tl"]]$width)
+  expect_true(after[["leg-tr"]]$width > before[["leg-tr"]]$width)
+  # A left-anchored legend widens to the right, a right-anchored one to the
+  # left.
+  expect_equal(after[["leg-tl"]]$left, before[["leg-tl"]]$left)
+  expect_equal(after[["leg-tr"]]$right, before[["leg-tr"]]$right)
+
+  # Collapsed while filtered, the legend gives back the width it took on.
+  click("#leg-tl .mapgl-legend-collapse-btn")
+  collapsed <- js_value(
+    "return document.getElementById('leg-tl').getBoundingClientRect().width;"
+  )
+  expect_true(collapsed <= before[["leg-tl"]]$width)
+  click("#leg-tl .mapgl-legend-collapse-btn")
+
+  # Reset returns each legend to its first size.
+  for (id in cat_ids) {
+    click(sprintf("#%s .legend-reset-btn", id))
+  }
+  reset <- lapply(setNames(cat_ids, cat_ids), state)
+  for (id in cat_ids) {
+    expect_equal(reset[[id]]$display, "none")
+    expect_equal(reset[[id]]$width, before[[id]]$width, tolerance = 0.5)
+  }
+
+  # A page that sets border-box sizing on every element does not cut off
+  # the labels.
+  js_value(
+    "var s = document.createElement('style');
+     s.textContent = '*, *::before, *::after { box-sizing: border-box; }';
+     document.head.appendChild(s);
+     return true;"
+  )
+  for (id in cat_ids) {
+    expect_false(state(id)$label_clipped)
+  }
+
+  # A continuous legend anchored to the bottom still keeps the button's space,
+  # hidden, so the gradient does not move when it appears.
+  cont <- js_value(
+    "var cs = getComputedStyle(
+       document.querySelector('#leg-cont .legend-reset-btn'));
+     return {display: cs.display, visibility: cs.visibility};"
+  )
+  expect_equal(cont$display, "block")
+  expect_equal(cont$visibility, "hidden")
 })
