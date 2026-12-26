@@ -4,10 +4,14 @@
 \alias{carto_style}
 \title{Get CARTO Style URL}
 \usage{
-carto_style(style_name)
+carto_style(style_name, api_key = NULL)
 }
 \arguments{
 \item{style_name}{The name of the style (e.g., "voyager", "positron", "dark-matter").}
+
+\item{api_key}{Your CARTO API key. If \code{NULL} (default), the function checks
+the \code{CARTO_API_KEY} environment variable. Get an API key at
+\url{https://carto.com/basemaps/apikey/}.}
 }
 \value{
 The style URL corresponding to the given style name.

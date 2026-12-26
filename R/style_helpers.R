@@ -1045,9 +1045,12 @@ bivariate_scale <- function(
 #' Get CARTO Style URL
 #'
 #' @param style_name The name of the style (e.g., "voyager", "positron", "dark-matter").
+#' @param api_key Your CARTO API key. If `NULL` (default), the function checks
+#'   the `CARTO_API_KEY` environment variable. Get an API key at
+#'   \url{https://carto.com/basemaps/apikey/}.
 #' @return The style URL corresponding to the given style name.
 #' @export
-carto_style <- function(style_name) {
+carto_style <- function(style_name, api_key = NULL) {
   styles <- list(
     voyager = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
     positron = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
@@ -1057,7 +1060,16 @@ carto_style <- function(style_name) {
     `dark-matter-no-labels` = "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json"
   )
 
-  style_url <- styles[[style_name]]
+  style_url <- if (
+    is.character(style_name) &&
+      length(style_name) == 1 &&
+      !is.na(style_name) &&
+      nzchar(style_name)
+  ) {
+    styles[[style_name]]
+  } else {
+    NULL
+  }
 
   if (is.null(style_url)) {
     stop(
@@ -1065,7 +1077,26 @@ carto_style <- function(style_name) {
     )
   }
 
-  return(style_url)
+  if (!is.null(api_key)) {
+    if (identical(api_key, NA) || identical(api_key, NA_character_)) {
+      api_key <- NULL
+    } else if (!is.character(api_key) || length(api_key) != 1) {
+      rlang::abort("`api_key` must be a single character string or `NULL`.")
+    }
+  }
+
+  if (is.null(api_key) || !nzchar(api_key)) {
+    api_key <- Sys.getenv("CARTO_API_KEY")
+  }
+
+  if (!nzchar(api_key)) {
+    rlang::warn(
+      "No CARTO API key provided. CARTO basemaps require an API key from https://carto.com/basemaps/apikey/; supply `api_key` or set `CARTO_API_KEY` in your .Renviron file."
+    )
+    return(style_url)
+  }
+
+  paste0(style_url, "?key=", api_key)
 }
 
 #' Get Esri ArcGIS Basemap Style URL
