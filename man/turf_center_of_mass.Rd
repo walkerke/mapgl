@@ -18,7 +18,7 @@ turf_center_of_mass(
 
 \item{layer_id}{The ID of a layer or source (mutually exclusive with data and coordinates).}
 
-\item{data}{An sf object (mutually exclusive with layer_id and coordinates).}
+\item{data}{An sf or \code{duckspatial_df} object (mutually exclusive with layer_id and coordinates).}
 
 \item{coordinates}{A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).}
 

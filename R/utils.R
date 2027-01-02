@@ -605,6 +605,84 @@ mapgl_invoke_method <- function(map, type, ...) {
   return(map)
 }
 
+# Ensures a duckspatial_df is in EPSG:4326, transforming if needed.
+# Stops if the object has no CRS set.
+ddbs_ensure_wgs84 <- function(x, arg = deparse(substitute(x))) {
+  crs <- duckspatial::ddbs_crs(x)
+  if (is.na(crs)) {
+    stop(sprintf("`%s` doesn't have a CRS set.", arg))
+  }
+  if (crs != sf::st_crs(4326)) {
+    x <- duckspatial::ddbs_transform(x, "EPSG:4326")
+  }
+  x
+}
+
+# Converts sfc / sf / duckspatial_df input to a GeoJSON FeatureCollection in
+# EPSG:4326. Any other input is returned unchanged so callers can keep their
+# own handling (URLs, source specs, ...).
+mapgl_as_geojson <- function(x, arg = deparse(substitute(x))) {
+  if (inherits(x, "sfc")) {
+    x <- sf::st_as_sf(x)
+    x$id <- seq_len(nrow(x))
+  }
+  if (inherits(x, "sf")) {
+    if (sf::st_crs(x) != sf::st_crs(4326)) {
+      x <- sf::st_transform(x, crs = 4326)
+    }
+    return(geojsonsf::sf_geojson(x, simplify = FALSE))
+  }
+  if (inherits(x, "duckspatial_df")) {
+    check_duckspatial()
+    x <- ddbs_ensure_wgs84(x, arg)
+    return(duckspatial::ddbs_as_geojson(x))
+  }
+  x
+}
+
+# Validates and converts the `data` / `data_2` / `filter_data` inputs of the
+# turf_*() functions. NULL passes through (the argument wasn't used).
+mapgl_turf_geojson <- function(x, arg = deparse(substitute(x))) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (!inherits(x, c("sf", "sfc", "duckspatial_df"))) {
+    stop(sprintf("`%s` must be an sf or duckspatial_df object.", arg))
+  }
+  mapgl_as_geojson(x, arg)
+}
+
+# Returns c(xmin, ymin, xmax, ymax) in EPSG:4326 for sfc / sf / duckspatial_df
+# input. Any other input is returned unchanged.
+mapgl_bbox <- function(x, arg = deparse(substitute(x))) {
+  if (inherits(x, c("sf", "sfc"))) {
+    return(as.vector(sf::st_bbox(sf::st_transform(x, 4326))))
+  }
+  if (inherits(x, "duckspatial_df")) {
+    check_duckspatial()
+    x <- ddbs_ensure_wgs84(x, arg)
+    return(as.vector(duckspatial::ddbs_bbox(x)))
+  }
+  x
+}
+
+# Checks if duckspatial is installed when needed, and triggers its installation
+check_duckspatial <- function(
+  min_version = "1.2.0", 
+  call = rlang::caller_env()
+) {
+
+  rlang::check_installed(
+    "duckspatial",
+    version = min_version,
+    call    = call
+  )
+
+  invisible(TRUE)
+
+}
+
+
 # Shared htmlDependency for the layers control (JS IControl + stylesheet),
 # used by mapboxgl(), maplibre(), and both compare widgets
 layers_control_dependency <- function() {

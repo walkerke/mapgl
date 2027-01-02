@@ -18,7 +18,7 @@ turf_centroid(
 
 \item{layer_id}{The ID of a layer or source containing geometries (mutually exclusive with data and coordinates).}
 
-\item{data}{An sf object containing geometries (mutually exclusive with layer_id and coordinates).}
+\item{data}{An sf or \code{duckspatial_df} object containing geometries (mutually exclusive with layer_id and coordinates).}
 
 \item{coordinates}{A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).}
 

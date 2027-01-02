@@ -668,7 +668,7 @@ set_popup <- function(map, layer_id = NULL, popup, layer = NULL, style = NULL) {
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` function, or a proxy object.
 #' @param layer_id The ID of the layer to update.
-#' @param source An sf object (which will be converted to a GeoJSON source).
+#' @param source An sf object or a `duckspatial_df` object (both converted to a GeoJSON source).
 #' @param layer Deprecated. Use `layer_id` instead.
 #'
 #' @return The updated map object.
@@ -688,16 +688,7 @@ set_source <- function(map, layer_id = NULL, source, layer = NULL) {
   }
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {
     # Convert sfc/sf objects to GeoJSON source
-    if (inherits(source, "sfc")) {
-      source <- sf::st_as_sf(source)
-      source$id <- seq_len(nrow(source))
-    }
-    if (inherits(source, "sf")) {
-      source <- geojsonsf::sf_geojson(sf::st_transform(
-        source,
-        crs = 4326
-      ), simplify = FALSE)
-    }
+    source <- mapgl_as_geojson(source, "source")
 
     if (
       inherits(map, "mapboxgl_compare_proxy") ||

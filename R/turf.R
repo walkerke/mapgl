@@ -11,7 +11,7 @@
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source to buffer (mutually exclusive with data and coordinates).
-#' @param data An sf object to buffer (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object to buffer (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A numeric vector of length 2 with lng/lat coordinates to create a point and buffer (mutually exclusive with layer_id and data).
 #' @param radius The buffer distance.
 #' @param units The units for the buffer distance. One of "meters", "kilometers", "miles", "feet", "inches", "yards", "centimeters", "millimeters", "degrees", "radians".
@@ -61,13 +61,7 @@ turf_buffer <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate coordinates
   if (!is.null(coordinates)) {
@@ -147,7 +141,7 @@ turf_buffer <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source to union (mutually exclusive with data).
-#' @param data An sf object to union (mutually exclusive with layer_id).
+#' @param data An sf or `duckspatial_df` object to union (mutually exclusive with layer_id).
 #' @param source_id The ID for the new source containing the union result. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
 #'
@@ -171,13 +165,7 @@ turf_union <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Handle proxy objects (Shiny)
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {
@@ -245,8 +233,8 @@ turf_union <- function(
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of the first layer or source (mutually exclusive with data).
 #' @param layer_id_2 The ID of the second layer or source (mutually exclusive with data_2).
-#' @param data An sf object for the first geometry (mutually exclusive with layer_id).
-#' @param data_2 An sf object for the second geometry (mutually exclusive with layer_id_2).
+#' @param data An sf or `duckspatial_df` object for the first geometry (mutually exclusive with layer_id).
+#' @param data_2 An sf or `duckspatial_df` object for the second geometry (mutually exclusive with layer_id_2).
 #' @param source_id The ID for the new source containing the intersection result. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
 #'
@@ -282,25 +270,10 @@ turf_intersect <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Convert sf data_2 to GeoJSON if provided
-  geojson_data_2 <- NULL
-  if (!is.null(data_2)) {
-    if (!inherits(data_2, "sf")) {
-      stop("data_2 must be an sf object.")
-    }
-    geojson_data_2 <- geojsonsf::sf_geojson(sf::st_transform(
-      data_2,
-      crs = 4326
-    ), simplify = FALSE)
-  }
+  geojson_data_2 <- mapgl_turf_geojson(data_2, "data_2")
 
   # Handle proxy objects (Shiny)
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {
@@ -372,8 +345,8 @@ turf_intersect <- function(
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of the first layer or source (geometry to subtract from, mutually exclusive with data).
 #' @param layer_id_2 The ID of the second layer or source (geometry to subtract, mutually exclusive with data_2).
-#' @param data An sf object for the first geometry (mutually exclusive with layer_id).
-#' @param data_2 An sf object for the second geometry (mutually exclusive with layer_id_2).
+#' @param data An sf or `duckspatial_df` object for the first geometry (mutually exclusive with layer_id).
+#' @param data_2 An sf or `duckspatial_df` object for the second geometry (mutually exclusive with layer_id_2).
 #' @param source_id The ID for the new source containing the difference result. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
 #'
@@ -409,25 +382,10 @@ turf_difference <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Convert sf data_2 to GeoJSON if provided
-  geojson_data_2 <- NULL
-  if (!is.null(data_2)) {
-    if (!inherits(data_2, "sf")) {
-      stop("data_2 must be an sf object.")
-    }
-    geojson_data_2 <- geojsonsf::sf_geojson(sf::st_transform(
-      data_2,
-      crs = 4326
-    ), simplify = FALSE)
-  }
+  geojson_data_2 <- mapgl_turf_geojson(data_2, "data_2")
 
   # Handle proxy objects (Shiny)
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {
@@ -498,7 +456,7 @@ turf_difference <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source containing points (mutually exclusive with data and coordinates).
-#' @param data An sf object containing points (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object containing points (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).
 #' @param source_id The ID for the new source containing the convex hull. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
@@ -524,13 +482,7 @@ turf_convex_hull <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate and process coordinates
   if (!is.null(coordinates)) {
@@ -614,7 +566,7 @@ turf_convex_hull <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source containing points (mutually exclusive with data and coordinates).
-#' @param data An sf object containing points (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object containing points (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).
 #' @param max_edge The maximum edge length for the concave hull. If NULL (default), an optimal value is calculated automatically.
 #' @param units The units for max_edge. One of "meters", "kilometers", "miles", etc.
@@ -644,13 +596,7 @@ turf_concave_hull <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate and process coordinates
   if (!is.null(coordinates)) {
@@ -734,9 +680,9 @@ turf_concave_hull <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source containing points (mutually exclusive with data and coordinates).
-#' @param data An sf object containing points (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object containing points (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).
-#' @param bbox Optional. Can be: (1) A numeric vector of length 4, in format `c(xmin, ymin, xmax, ymax)', (2) An sf object to extract bbox from, or (3) A layer_id string to extract bbox from and clip results to.
+#' @param bbox Optional. Can be: (1) A numeric vector of length 4, in format `c(xmin, ymin, xmax, ymax)', (2) An sf or `duckspatial_df` object to extract bbox from, or (3) A layer_id string to extract bbox from and clip results to.
 #' @param property Optional. Character string specifying a column name from the input points to transfer to the Voronoi polygons using spatial collection.
 #' @param source_id The ID for the new source containing the Voronoi diagram. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
@@ -764,13 +710,7 @@ turf_voronoi <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Process bbox parameter
   bbox_processed <- NULL
@@ -779,16 +719,9 @@ turf_voronoi <- function(
     if (is.numeric(bbox) && length(bbox) == 4) {
       # Direct bbox vector
       bbox_processed <- bbox
-    } else if (inherits(bbox, "sf")) {
-      # Extract bbox from sf object
-      bbox_sf <- sf::st_transform(bbox, crs = 4326)
-      bb <- sf::st_bbox(bbox_sf)
-      bbox_processed <- c(
-        bb[["xmin"]],
-        bb[["ymin"]],
-        bb[["xmax"]],
-        bb[["ymax"]]
-      )
+    } else if (inherits(bbox, c("sf", "sfc", "duckspatial_df"))) {
+      # Extract bbox from sf / duckspatial_df object
+      bbox_processed <- mapgl_bbox(bbox, "bbox")
     } else if (is.character(bbox) && length(bbox) == 1) {
       # Layer ID - will be processed in JavaScript
       bbox_layer_id <- bbox
@@ -884,7 +817,7 @@ turf_voronoi <- function(
 #' @param proxy A mapboxgl_proxy or maplibre_proxy object.
 #' @param layer_id The ID of the first layer or source (mutually exclusive with data and coordinates).
 #' @param layer_id_2 The ID of the second layer or source (required if layer_id is used).
-#' @param data An sf object for the first geometry (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object for the first geometry (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A numeric vector of length 2 with lng/lat coordinates for the first point (mutually exclusive with layer_id and data).
 #' @param coordinates_2 A numeric vector of length 2 with lng/lat coordinates for the second point (required if coordinates is used).
 #' @param units The units for the distance calculation. One of "meters", "kilometers", "miles", etc.
@@ -926,13 +859,7 @@ turf_distance <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate coordinates
   if (!is.null(coordinates)) {
@@ -980,7 +907,7 @@ turf_distance <- function(
 #'
 #' @param proxy A mapboxgl_proxy or maplibre_proxy object.
 #' @param layer_id The ID of the layer or source containing the polygons (mutually exclusive with data).
-#' @param data An sf object containing polygons (mutually exclusive with layer_id).
+#' @param data An sf or `duckspatial_df` object containing polygons (mutually exclusive with layer_id).
 #' @param input_id Character string specifying the Shiny input ID suffix for storing the area result. Default is "turf_area_result". Result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
 #'
 #' @return The proxy object for method chaining.
@@ -1006,13 +933,7 @@ turf_area <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   proxy_class <- if (inherits(proxy, "mapboxgl_proxy")) {
     "mapboxgl-proxy"
@@ -1043,7 +964,7 @@ turf_area <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source containing geometries (mutually exclusive with data and coordinates).
-#' @param data An sf object containing geometries (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object containing geometries (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).
 #' @param source_id The ID for the new source containing the centroid. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
@@ -1069,13 +990,7 @@ turf_centroid <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate and process coordinates
   if (!is.null(coordinates)) {
@@ -1165,7 +1080,7 @@ turf_centroid <- function(
 #'
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of a layer or source (mutually exclusive with data and coordinates).
-#' @param data An sf object (mutually exclusive with layer_id and coordinates).
+#' @param data An sf or `duckspatial_df` object (mutually exclusive with layer_id and coordinates).
 #' @param coordinates A list of coordinate pairs list(c(lng,lat), c(lng,lat), ...) for multiple points (mutually exclusive with layer_id and data).
 #' @param source_id The ID for the new source containing the center of mass points. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
@@ -1191,13 +1106,7 @@ turf_center_of_mass <- function(
   }
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Validate and process coordinates
   if (!is.null(coordinates)) {
@@ -1285,8 +1194,8 @@ turf_center_of_mass <- function(
 #' @param map A mapboxgl, maplibre, mapboxgl_proxy, or maplibre_proxy object.
 #' @param layer_id The ID of the layer or source to filter (mutually exclusive with data).
 #' @param filter_layer_id The ID of the layer or source to filter against (mutually exclusive with filter_data).
-#' @param data An sf object containing features to filter (mutually exclusive with layer_id).
-#' @param filter_data An sf object containing the filter geometry (mutually exclusive with filter_layer_id).
+#' @param data An sf or `duckspatial_df` object containing features to filter (mutually exclusive with layer_id).
+#' @param filter_data An sf or `duckspatial_df` object containing the filter geometry (mutually exclusive with filter_layer_id).
 #' @param predicate The spatial relationship to test. One of: "intersects", "within", "contains", "crosses", "disjoint".
 #' @param source_id The ID for the new source containing the filtered results. Required.
 #' @param input_id Optional. Character string specifying the Shiny input ID suffix for storing results. If NULL (default), no input is registered. For proxy operations, the result will be available as `input[[paste0(map_id, "_turf_", input_id)]]`.
@@ -1327,25 +1236,10 @@ turf_filter <- function(
   predicate <- match.arg(predicate)
 
   # Convert sf data to GeoJSON if provided
-  geojson_data <- NULL
-  if (!is.null(data)) {
-    if (!inherits(data, "sf")) {
-      stop("data must be an sf object.")
-    }
-    geojson_data <- geojsonsf::sf_geojson(sf::st_transform(data, crs = 4326), simplify = FALSE)
-  }
+  geojson_data <- mapgl_turf_geojson(data, "data")
 
   # Convert sf filter_data to GeoJSON if provided
-  geojson_filter_data <- NULL
-  if (!is.null(filter_data)) {
-    if (!inherits(filter_data, "sf")) {
-      stop("filter_data must be an sf object.")
-    }
-    geojson_filter_data <- geojsonsf::sf_geojson(sf::st_transform(
-      filter_data,
-      crs = 4326
-    ), simplify = FALSE)
-  }
+  geojson_filter_data <- mapgl_turf_geojson(filter_data, "filter_data")
 
   # Handle proxy objects (Shiny)
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {

@@ -1,7 +1,7 @@
 #' Add markers to a Mapbox GL or Maplibre GL map
 #'
 #' @param map A map object created by the `mapboxgl` or `maplibre` functions.
-#' @param data A length-2 numeric vector of coordinates, a list of length-2 numeric vectors, or an `sf` POINT object.
+#' @param data A length-2 numeric vector of coordinates, a list of length-2 numeric vectors, an `sf` POINT object, or a `duckspatial_df` POINT object.
 #' @param color The color of the marker (default is "red").
 #' @param rotation The rotation of the marker (default is 0).
 #' @param popup A column name for popups (if data is an `sf` object) or a string for a single popup (if data is a numeric vector or list of vectors).
@@ -68,6 +68,10 @@ add_markers <- function(map, data, color = "red", rotation = 0, popup = NULL, ma
   options <- list(...)
   options$draggable <- draggable
 
+  if (inherits(data, "duckspatial_df")) {
+    check_duckspatial()
+    data <- duckspatial::ddbs_collect(ddbs_ensure_wgs84(data, "data"), as = "sf")
+  }
   if (inherits(data, "sfc")) {
     data <- sf::st_as_sf(data)
     data$id <- seq_len(nrow(data))
@@ -76,7 +80,7 @@ add_markers <- function(map, data, color = "red", rotation = 0, popup = NULL, ma
     coordinates <- sf::st_coordinates(data)
     properties <- sf::st_drop_geometry(data)
     if (!is.null(marker_id) && !marker_id %in% colnames(properties)) {
-      stop("When providing an sf object, marker_id must be a column name in the object.")
+      stop("When providing an sf or duckspatial_df object, marker_id must be a column name in the object.")
     }
     markers <- lapply(seq_len(nrow(coordinates)), function(i) {
       list(
@@ -115,7 +119,7 @@ add_markers <- function(map, data, color = "red", rotation = 0, popup = NULL, ma
       )
     })
   } else {
-    stop("Data must be either a length-2 numeric vector, a list of length-2 numeric vectors, or an sf POINT object.")
+    stop("Data must be either a length-2 numeric vector, a list of length-2 numeric vectors, or an sf or duckspatial_df POINT object.")
   }
 
   if (any(inherits(map, "mapboxgl_proxy"), inherits(map, "maplibre_proxy"))) {

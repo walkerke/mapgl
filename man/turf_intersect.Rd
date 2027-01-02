@@ -21,9 +21,9 @@ turf_intersect(
 
 \item{layer_id_2}{The ID of the second layer or source (mutually exclusive with data_2).}
 
-\item{data}{An sf object for the first geometry (mutually exclusive with layer_id).}
+\item{data}{An sf or \code{duckspatial_df} object for the first geometry (mutually exclusive with layer_id).}
 
-\item{data_2}{An sf object for the second geometry (mutually exclusive with layer_id_2).}
+\item{data_2}{An sf or \code{duckspatial_df} object for the second geometry (mutually exclusive with layer_id_2).}
 
 \item{source_id}{The ID for the new source containing the intersection result. Required.}
 
